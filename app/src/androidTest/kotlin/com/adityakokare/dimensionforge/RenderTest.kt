@@ -43,6 +43,23 @@ class RenderTest {
         return bitmap
     }
 
+    @Test
+    fun picturesAreTheRightWayUp() {
+        val session = app.session
+        session.ok("new_scene")
+        session.ok("set_environment", mapOf("name" to "empty"))
+        session.ok("set_camera", mapOf("position" to listOf(0.0, 1.0, 4.0), "target" to listOf(0.0, 1.0, 0.0)))
+        // A glowing lantern above the camera's aim point must appear in the top half.
+        session.ok("spawn_asset", mapOf("asset" to "builtin:lantern", "position" to listOf(0.0, 1.5, 0.0)))
+        val bitmap = app.host.renderBitmap(session.snapshot(), 0, 480, 270)
+        fun brightPixels(rows: IntRange) = rows.sumOf { y ->
+            (0 until bitmap.width).count { x -> Color.red(bitmap.getPixel(x, y)) > 150 }
+        }
+        val top = brightPixels(0 until 135)
+        val bottom = brightPixels(135 until 270)
+        assertTrue("Lantern should be in the top half: top=$top bottom=$bottom", top > 20 && top > bottom * 4)
+    }
+
     @Suppress("UNCHECKED_CAST")
     @Test
     fun rendersTheTestSceneAndSurvivesEdits() {

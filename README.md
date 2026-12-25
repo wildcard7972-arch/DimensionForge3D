@@ -4,7 +4,7 @@ A small, AI-controllable 3D scene tool for Android 12+ (arm64-v8a), built for th
 Kotlin, Jetpack Compose and Google Filament.
 
 **Status: 0.1.0, first build.** The `core` module (commands, IK, cloth, persistence, bridge) has unit
-tests. The on-screen rendering has not yet been checked on a physical phone.
+tests, and CI renders the test scene on an Android 12 emulator. Not yet fully checked on a physical phone.
 
 ## Install
 1. GitHub → **Actions** → **Build APK** → newest green run.

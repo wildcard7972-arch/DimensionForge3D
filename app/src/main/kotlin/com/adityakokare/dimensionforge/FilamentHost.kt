@@ -4,7 +4,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import android.net.Uri
 import android.os.Environment
 import android.os.Handler
@@ -178,13 +177,11 @@ class FilamentHost(private val context: Context) : RenderHost {
             check(done.await(5, TimeUnit.SECONDS)) { "Timed out reading pixels back from the GPU" }
 
             pixels.rewind()
-            val raw = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            raw.copyPixelsFromBuffer(pixels)
-            raw.setHasAlpha(false)
-            // OpenGL rows start at the bottom.
-            val flipped = Bitmap.createBitmap(raw, 0, 0, width, height, Matrix().apply { preScale(1f, -1f) }, false)
-            flipped.setHasAlpha(false)
-            return flipped
+            // Filament already returns rows top-down, so no flip is needed.
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            bitmap.copyPixelsFromBuffer(pixels)
+            bitmap.setHasAlpha(false)
+            return bitmap
         }
 
         private fun direct(bytes: ByteArray): ByteBuffer =
