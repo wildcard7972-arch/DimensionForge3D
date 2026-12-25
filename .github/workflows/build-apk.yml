@@ -44,7 +44,7 @@ jobs:
 
   render-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -62,7 +62,9 @@ jobs:
         with:
           api-level: 31
           arch: x86_64
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-options: -no-window -no-audio -no-boot-anim -no-metrics -gpu swangle_indirect
+          ram-size: 4096M
+          cores: 4
           script: sh scripts/emulator_test.sh
 
   release:

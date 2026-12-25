@@ -2,7 +2,11 @@
 # Runs the on-device render tests and prints what they logged. Used by CI.
 adb logcat -G 16M
 adb logcat -c
-./gradlew -Pemulator :app:connectedDebugAndroidTest
+# Stream to a file while testing, so the log survives if the emulator dies.
+adb logcat -v brief > /tmp/device.log 2>&1 &
+logger=$!
+timeout 600 ./gradlew -Pemulator :app:connectedDebugAndroidTest
 status=$?
-adb logcat -d -s DFSHOT:I Filament:W AndroidRuntime:E TestRunner:I DEBUG:F
+kill $logger 2>/dev/null
+grep -E 'DFSHOT|Filament|AndroidRuntime|TestRunner|DEBUG +\(|libc +\(|dimensionforge' /tmp/device.log | tail -300
 exit $status
