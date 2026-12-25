@@ -126,28 +126,24 @@ class FilamentHost(private val context: Context) : RenderHost {
 
         /** A generated night-sky gradient used for ambient light and reflections. */
         private fun createSky() {
-            val size = 32
-            val levels = 6
-            val cube = Texture.Builder().width(size).height(size).levels(levels)
+            // One mip level only: Filament's Java upload sizes smaller levels wrongly, and a smooth
+            // gradient gains nothing from blurred levels.
+            val n = 32
+            val cube = Texture.Builder().width(n).height(n).levels(1)
                 .sampler(Texture.Sampler.SAMPLER_CUBEMAP).format(Texture.InternalFormat.RGBA8).build(engine)
-            for (level in 0 until levels) {
-                val n = size shr level
-                val pixels = ByteBuffer.allocateDirect(n * n * 4 * 6)
-                val blur = level.toDouble() / (levels - 1)
-                for (face in 0 until 6) for (y in 0 until n) for (x in 0 until n) {
-                    val u = 2.0 * (x + 0.5) / n - 1
-                    val v = 2.0 * (y + 0.5) / n - 1
-                    val up = when (face) { 2 -> 1.0; 3 -> -1.0; else -> -v }
-                    val elevation = up / sqrt(1 + u * u + v * v)
-                    val t = ((elevation + 0.2) / 1.2).coerceIn(0.0, 1.0)
-                    val k = t * (1 - blur) + 0.4 * blur
-                    pixels.put((90 - 70 * k).toInt().toByte()).put((100 - 65 * k).toInt().toByte())
-                        .put((150 - 60 * k).toInt().toByte()).put(-1)
-                }
-                pixels.flip()
-                cube.setImage(engine, level, 0, 0, 0, n, n, 6,
-                    Texture.PixelBufferDescriptor(pixels, Texture.Format.RGBA, Texture.Type.UBYTE))
+            val pixels = ByteBuffer.allocateDirect(n * n * 4 * 6)
+            for (face in 0 until 6) for (y in 0 until n) for (x in 0 until n) {
+                val u = 2.0 * (x + 0.5) / n - 1
+                val v = 2.0 * (y + 0.5) / n - 1
+                val up = when (face) { 2 -> 1.0; 3 -> -1.0; else -> -v }
+                val elevation = up / sqrt(1 + u * u + v * v)
+                val k = ((elevation + 0.2) / 1.2).coerceIn(0.0, 1.0)
+                pixels.put((90 - 70 * k).toInt().toByte()).put((100 - 65 * k).toInt().toByte())
+                    .put((150 - 60 * k).toInt().toByte()).put(-1)
             }
+            pixels.flip()
+            cube.setImage(engine, 0, 0, 0, 0, n, n, 6,
+                Texture.PixelBufferDescriptor(pixels, Texture.Format.RGBA, Texture.Type.UBYTE))
             // Two-band irradiance: a constant term plus a little more light from above.
             val sh = floatArrayOf(0.20f, 0.24f, 0.38f, 0.04f, 0.05f, 0.09f, 0f, 0f, 0f, 0f, 0f, 0f)
             filamentScene.indirectLight = IndirectLight.Builder().reflections(cube).irradiance(2, sh).intensity(600f).build(engine)

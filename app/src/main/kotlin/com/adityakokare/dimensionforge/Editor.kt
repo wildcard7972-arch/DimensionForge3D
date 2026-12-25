@@ -111,7 +111,7 @@ fun Editor(app: ForgeApp, onImport: () -> Unit) {
                     valueRange = 0f..maxOf(duration - 1, 1).toFloat())
                 Text(" $frame/${duration - 1} @$fps")
             }
-            if (message.isNotEmpty()) Text(message, Modifier.padding(horizontal = 12.dp), color = Red, maxLines = 3)
+            if (message.isNotEmpty()) Text(message, Modifier.padding(horizontal = 12.dp), color = Red, maxLines = 8)
             ScrollableTabRow(tab, edgePadding = 0.dp) {
                 listOf("Scene", "Character", "Camera", "Light/FX", "Bridge").forEachIndexed { i, title ->
                     Tab(tab == i, { tab = i }, text = { Text(title) })
