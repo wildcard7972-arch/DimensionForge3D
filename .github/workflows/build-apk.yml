@@ -1,0 +1,56 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests
+        run: ./gradlew :core:test
+      - name: Headless bridge smoke test
+        run: |
+          ./gradlew :core:installDist
+          core/build/install/core/bin/core > devserver.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8765/health && break; sleep 2; done
+          python3 scripts/smoke_test.py --token dev-token --headless || { cat devserver.log; exit 1; }
+      - name: Assemble debug APK
+        run: ./gradlew :app:assembleDebug
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk DimensionForge3D-arm64-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DimensionForge3D-arm64-debug
+          path: DimensionForge3D-arm64-debug.apk
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DimensionForge3D-arm64-debug
+      - name: Attach APK to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" DimensionForge3D-arm64-debug.apk --repo "$GITHUB_REPOSITORY" --generate-notes
